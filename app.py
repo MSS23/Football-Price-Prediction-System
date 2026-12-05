@@ -13,7 +13,7 @@ st.set_page_config(page_title="Football Player Price Prediction", page_icon="⚽
 st.title("Football Player Price Prediction — FIFA 21")
 st.caption(
     "Each price comes from a model that never saw the selected player "
-    "(5-fold out-of-fold predictions). Models train on log(value)."
+    "(5-fold out-of-fold predictions). The linear models train on log(value)."
 )
 
 
@@ -41,7 +41,11 @@ player_group = {pid: name for name, g in data.items() for pid in g.index}
 with st.sidebar:
     st.header("Model settings")
     rf_trees = st.slider("Random Forest: trees", 10, 300, 100, step=10)
-    rf_max_features = st.selectbox("Random Forest: max features", ("sqrt", "log2"))
+    rf_max_features = st.selectbox(
+        "Random Forest: features per split",
+        (1.0, "sqrt", "log2"),
+        format_func=lambda v: "all" if v == 1.0 else v,
+    )
     dt_depth = st.slider("Decision Tree: max depth", 1, 50, 10)
 
 ranked = players.sort_values("overall", ascending=False)

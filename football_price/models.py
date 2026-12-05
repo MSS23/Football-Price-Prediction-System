@@ -6,7 +6,7 @@ group at once instead of refitting for each selected player.
 """
 
 import numpy as np
-from sklearn.compose import TransformedTargetRegressor
+from sklearn.compose import ColumnTransformer, TransformedTargetRegressor
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
@@ -26,6 +26,10 @@ FOLDS = 5
 # better on raw values.
 LOG_TARGET = {"Linear Regression", "Linear SVR"}
 
+# Value is close to a fixed EA formula of these three; with all ~50 features
+# KNN distances drown in noise (MAE EUR 759k -> 168k on outfield players).
+KNN_FEATURES = ["overall", "potential", "age"]
+
 
 class LogTargetRegressor(TransformedTargetRegressor):
     """Fit on log(value), capped at the training maximum.
@@ -42,18 +46,21 @@ class LogTargetRegressor(TransformedTargetRegressor):
         return super().fit(X, y, **fit_params)
 
     def predict(self, X, **predict_params):
-        return np.minimum(super().predict(X, **predict_params), self.y_max_)
+        return np.clip(super().predict(X, **predict_params), 0, self.y_max_)
 
 
 def _pipeline(name, estimator):
     # Scaling inside the pipeline is fit per fold, so test rows never leak into it.
-    pipe = make_pipeline(MinMaxScaler(), estimator)
+    if name == "KNN":
+        pipe = make_pipeline(ColumnTransformer([("scale", MinMaxScaler(), KNN_FEATURES)]), estimator)
+    else:
+        pipe = make_pipeline(MinMaxScaler(), estimator)
     if name not in LOG_TARGET:
         return pipe
     return LogTargetRegressor(pipe)
 
 
-def build_model(name, rf_trees=100, rf_max_features="sqrt", dt_depth=10, knn_k=10):
+def build_model(name, rf_trees=100, rf_max_features=1.0, dt_depth=10, knn_k=10):
     estimators = {
         "Linear Regression": lambda: LinearRegression(),
         "KNN": lambda: KNeighborsRegressor(n_neighbors=knn_k, weights="distance"),
