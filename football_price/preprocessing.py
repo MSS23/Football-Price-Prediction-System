@@ -9,7 +9,8 @@ DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "footballData.csv"
 TARGET = "value_eur"
 
 # Columns read from the CSV. Everything else (URLs, names, tags, per-position
-# ratings, release clause, club and league) is unused.
+# ratings, release clause, wage, club and league) is unused. Wage is another
+# output of EA's formulas; dropping it improved the linear models.
 ID_COLUMNS = ["sofifa_id", "short_name", "long_name", "club_name"]
 RAW_FEATURES = [
     "age",
@@ -17,7 +18,6 @@ RAW_FEATURES = [
     "weight_kg",
     "overall",
     "potential",
-    "wage_eur",
     "preferred_foot",
     "weak_foot",
     "skill_moves",
